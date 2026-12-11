@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dispositivo ritual para el cultivo de humus fúngico (2025) — Caso de uso SafeARTECH</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --ink: #1b221e;
+      --muted: #5a665f;
+      --border: #dce2de;
+      --accent: #2c5e43;
+      --c-expo: #24577a;
+      --c-human: #2c6e49;
+      --c-nonhuman: #6b4c9a;
+      --c-object: #9c5a14;
+      --c-archive: #3e6b7e;
+      --c-crit: #b03a2e;
+      --c-opp: #1e8449;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      font-size: 1.15rem;
+      margin: 0 0 4px 0;
+      font-weight: 700;
+    }
+    header p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .toolbar span.label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    button.filter-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    button.filter-btn:hover { background: #eef2ef; }
+    button.filter-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      min-height: calc(100vh - 122px);
+    }
+    @media (max-width: 920px) {
+      .main { grid-template-columns: 1fr; }
+    }
+    .canvas-wrap {
+      position: relative;
+      overflow: auto;
+      background: radial-gradient(circle at 20% 20%, #ffffff 0%, #f1f4f1 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    svg {
+      width: 100%;
+      max-width: 1080px;
+      height: auto;
+      user-select: none;
+    }
+    .node { cursor: pointer; transition: opacity 0.2s ease; }
+    .node rect {
+      rx: 10;
+      ry: 10;
+      fill: #ffffff;
+      stroke-width: 2;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.06));
+      transition: transform 0.15s ease, stroke-width 0.15s ease;
+    }
+    .node:hover rect { stroke-width: 3; }
+    .node.selected rect { stroke-width: 3.5; fill: #f9fcf9; }
+    .node.dimmed { opacity: 0.22; }
+    .edge { transition: opacity 0.2s ease, stroke-width 0.2s ease; }
+    .edge.dimmed { opacity: 0.14; }
+    .edge.highlighted { stroke-width: 2.8; opacity: 1; }
+    .edge-label {
+      font-size: 10.5px;
+      fill: #445049;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      pointer-events: none;
+    }
+    .edge-label.dimmed { opacity: 0.14; }
+    aside {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 6px;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    aside h2 {
+      font-size: 1.05rem;
+      margin: 0 0 8px 0;
+    }
+    aside p.desc {
+      font-size: 0.88rem;
+      color: #2f3833;
+      margin: 0 0 14px 0;
+    }
+    .rel-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rel-list li {
+      font-size: 0.82rem;
+      background: #f5f7f6;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .rel-list code {
+      font-size: 0.76rem;
+      background: #e6ece8;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #163826;
+    }
+    footer.credit {
+      font-size: 0.76rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Caso de uso en la ontología SafeARTECH: «Dispositivo ritual para el cultivo de humus fúngico» (2025)</h1>
+      <p>Red relacional de agentes, obra, objetos mediadores, archivo, laboratorio y dimensiones críticas en Ars Electronica 2025</p>
+    </div>
+    <button class="filter-btn" id="resetBtn">Restablecer vista</button>
+  </header>
+
+  <div class="toolbar" id="toolbar">
+    <span class="label">Filtrar dominio:</span>
+    <button class="filter-btn active" data-cat="all">Todos</button>
+    <button class="filter-btn" data-cat="expo"><span class="dot" style="background:var(--c-expo)"></span>Instancia expositiva</button>
+    <button class="filter-btn" data-cat="human"><span class="dot" style="background:var(--c-human)"></span>Agentes humanos</button>
+    <button class="filter-btn" data-cat="nonhuman"><span class="dot" style="background:var(--c-nonhuman)"></span>Agencias no humanas</button>
+    <button class="filter-btn" data-cat="object"><span class="dot" style="background:var(--c-object)"></span>Obra y mediadores</button>
+    <button class="filter-btn" data-cat="archive"><span class="dot" style="background:var(--c-archive)"></span>Archivo y laboratorio</button>
+    <button class="filter-btn" data-cat="crit"><span class="dot" style="background:var(--c-crit)"></span>Dimensiones críticas</button>
+    <button class="filter-btn" data-cat="opp"><span class="dot" style="background:var(--c-opp)"></span>Oportunidades</button>
+  </div>
+
+  <div class="main">
+    <div class="canvas-wrap">
+      <svg id="diagram" viewBox="0 0 1080 680" role="img" aria-label="Diagrama ontológico SafeARTECH de Dispositivo ritual para el cultivo de humus fúngico">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#637069" />
+          </marker>
+          <marker id="arrow-opp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#1e8449" />
+          </marker>
+        </defs>
+        <g id="edges-layer"></g>
+        <g id="nodes-layer"></g>
+      </svg>
+    </div>
+
+    <aside>
+      <div id="detail-panel">
+        <span class="badge" style="background:var(--accent)">Explorador interactivo</span>
+        <h2>Selecciona un nodo del diagrama</h2>
+        <p class="desc">Haz clic sobre cualquier bloque del grafo para inspeccionar su papel ontológico, sus predicados relacionales y los datos empíricos registrados en el montaje de Ars Electronica 2025.</p>
+        <ul class="rel-list">
+          <li><strong>Marco:</strong> Ontología SafeARTECH (Agentes, Procesos, Dimensiones Críticas).</li>
+          <li><strong>Obra:</strong> <em>Dispositivo ritual para el cultivo de humus fúngico</em> (2025).</li>
+          <li><strong>Contexto:</strong> Exposición <em>PANIC</em>, POSTCITY Linz, proyecto <em>Tilling Roots and Seeds XXI</em>.</li>
+        </ul>
+      </div>
+      <footer class="credit">
+        Elaboración propia (© Santiago Morilla), 2026 · Proyecto SafeARTECH.
+      </footer>
+    </aside>
+  </div>
+
+  <script>
+    const CATS = {
+      expo:     { label: "Instancia expositiva", color: "#24577a" },
+      human:    { label: "Agentes humanos",      color: "#2c6e49" },
+      nonhuman: { label: "Agencias no humanas",  color: "#6b4c9a" },
+      object:   { label: "Obra y mediadores",    color: "#9c5a14" },
+      archive:  { label: "Archivo y laboratorio",color: "#3e6b7e" },
+      crit:     { label: "Dimensión crítica",    color: "#b03a2e" },
+      opp:      { label: "Oportunidad",          color: "#1e8449" }
+    };
+
+    const NODES = [
+      {
+        id: "autor", cat: "human", x: 30, y: 45, w: 225, h: 68,
+        title: "Santiago Morilla",
+        sub: "Autor y diseñador único",
+        desc: "Concepción artística, diseño espacial, investigación bio-acústica y coordinación de protocolos de cuidado y cultivo."
+      },
+      {
+        id: "colabs", cat: "human", x: 30, y: 155, w: 225, h: 82,
+        title: "Equipo técnico y sonoro",
+        sub: "Joaku de Sotavento · F. Fernández · C. Moya · O. Needham · N. Burridge",
+        desc: "Colaboradores remunerados en computación física, software en SuperCollider/Bela.io, paisaje sonoro, voces y construcción de hardware."
+      },
+      {
+        id: "proveedores", cat: "human", x: 30, y: 280, w: 225, h: 72,
+        title: "Proveedores micológicos",
+        sub: "Fungi Natur (ES) · Waldviertler Pilzgarten (AT)",
+        desc: "Inoculación previa de troncos de roble y abastecimiento situado de cultivo vivo en Austria para evitar traslados transfronterizos."
+      },
+      {
+        id: "nohumanos", cat: "nonhuman", x: 30, y: 405, w: 225, h: 86,
+        title: "Agencias no humanas y público",
+        sub: "Micelio Lentinula edodes · Musgo · Sustrato · Visitantes",
+        desc: "Actividad bioeléctrica y metabólica fúngica en diálogo en tiempo real con el movimiento corporal de los visitantes sobre la tarima."
+      },
+      {
+        id: "proyecto", cat: "expo", x: 355, y: 35, w: 255, h: 68,
+        title: "Tilling Roots & Seeds XXI",
+        sub: "Programa Europa Creativa · Comisaria Manuela Naveau",
+        desc: "Marco europeo de investigación-creación que impulsa la producción y contextualización curatorial de la pieza."
+      },
+      {
+        id: "expo", cat: "expo", x: 355, y: 155, w: 255, h: 76,
+        title: "Exposición PANIC · Ars Electronica 2025",
+        sub: "POSTCITY, Linz (septiembre 2025)",
+        desc: "Instancia expositiva central donde se activa la instalación durante 5 días tras 3 días de montaje y ~3 horas de desmontaje."
+      },
+      {
+        id: "obra", cat: "object", x: 355, y: 290, w: 255, h: 84,
+        title: "Dispositivo ritual para el cultivo de humus fúngico (2025)",
+        sub: "NewMediaArtObject · Biosonificación y video bicanal",
+        desc: "Núcleo de la obra: sistema vivo-tecnológico de escucha intra-activa entre micelio, arquitectura de madera y cuerpo humano."
+      },
+      {
+        id: "mediadores", cat: "object", x: 355, y: 425, w: 255, h: 90,
+        title: "Objetos mediadores",
+        sub: "Invernadero castaño · Bela.io · Biodata · Tarima 10 piezos",
+        desc: "Invernadero con tronco de roble inoculado, 2 cajas sintetizadoras (Bela.io, Biodata, SuperCollider) y tarima de 300 × 450 cm con 10 micrófonos piezoeléctricos."
+      },
+      {
+        id: "archivo", cat: "archive", x: 355, y: 565, w: 255, h: 74,
+        title: "Archivo, Rider y Laboratorio",
+        sub: "Código · Bitácora de cultivo · Registro audiovisual",
+        desc: "Documentación enlazada de recetas micológicas, planos de tarima, código SuperCollider y calibración técnica."
+      },
+      {
+        id: "crit_tiempo", cat: "crit", x: 705, y: 45, w: 335, h: 76,
+        title: "Desincronización metabólico-temporal",
+        sub: "Dimensión crítica · ~12 meses cultivo vs. 5 días festival",
+        desc: "Exige choque hídrico de 24 h (10–15 días antes) y control estricto de humedad y temperatura para fructificar en fechas exactas."
+      },
+      {
+        id: "opp_local", cat: "opp", x: 705, y: 165, w: 335, h: 74,
+        title: "Cultivo situado y envío selectivo",
+        sub: "Oportunidad · Hardware desde Madrid + micelio local en AT",
+        desc: "Evita bloqueos aduaneros y fitosanitarios separando el transporte técnico del abastecimiento biológico local mediante rider."
+      },
+      {
+        id: "crit_obsol", cat: "crit", x: 705, y: 290, w: 335, h: 76,
+        title: "Obsolescencia relacional e inaccesibilidad",
+        sub: "Dimensión crítica · Efimeridad del montaje/desmontaje",
+        desc: "Riesgo de reducir la memoria del festival a fotos, vídeo y póliza de seguro, perdiendo el saber tácito de calibración."
+      },
+      {
+        id: "opp_doc", cat: "opp", x: 705, y: 415, w: 335, h: 76,
+        title: "Custodia documental y código abierto",
+        sub: "Oportunidad · Preservación de relaciones y protocolos",
+        desc: "Vincular código fuente, esquemas de sensores y protocolos biológicos como condiciones activables para futuras exhibiciones."
+      }
+    ];
+
+    const EDGES = [
+      { from: "autor", to: "obra", pred: "conceives / designs", note: "Autoría y diseño integral del dispositivo." },
+      { from: "colabs", to: "mediadores", pred: "builds / calibrates", note: "Desarrollo de síntesis sonora, sensores y estructura." },
+      { from: "proveedores", to: "nohumanos", pred: "cultivates / supplies", note: "Inoculación y suministro situado del micelio." },
+      { from: "nohumanos", to: "obra", pred: "intraActsIn", note: "Bioelectricidad fúngica y vibración corporal activan el sonido." },
+      { from: "proyecto", to: "expo", pred: "sponsors / curates", note: "Financiación europea y comisariado de Manuela Naveau." },
+      { from: "obra", to: "expo", pred: "takesPlaceIn", note: "Exhibición en POSTCITY durante Ars Electronica 2025." },
+      { from: "mediadores", to: "obra", pred: "mediates", note: "Infraestructura física y computacional que traduce señales." },
+      { from: "obra", to: "archivo", pred: "articulatedIn", note: "Registro en rider técnico, código y bitácoras biológicas." },
+      { from: "archivo", to: "mediadores", pred: "analyzes / documents", note: "Trazabilidad de calibración y mantenimiento." },
+      { from: "expo", to: "crit_tiempo", pred: "relatedToDimension", note: "Tensión entre calendario de festival y ritmo biológico." },
+      { from: "crit_tiempo", to: "opp_local", pred: "framedAsOpportunity", note: "Resuelto mediante cultivo local y protocolos de choque hídrico." },
+      { from: "obra", to: "crit_obsol", pred: "relatedToDimension", note: "Vulnerabilidad tras desmontaje rápido de 3 horas." },
+      { from: "crit_obsol", to: "opp_doc", pred: "framedAsOpportunity", note: "Documentación relacional de saberes técnicos y biológicos." }
+    ];
+
+    const svg = document.getElementById("diagram");
+    const edgesLayer = document.getElementById("edges-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+    const detailPanel = document.getElementById("detail-panel");
+
+    let selectedId = null;
+    let activeCat = "all";
+
+    function nodeCenter(n) {
+      return { x: n.x + n.w / 2, y: n.y + n.h / 2 };
+    }
+
+    function anchorPoint(from, to) {
+      const c1 = nodeCenter(from), c2 = nodeCenter(to);
+      const dx = c2.x - c1.x, dy = c2.y - c1.y;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        return dx > 0
+          ? { x: from.x + from.w, y: c1.y }
+          : { x: from.x, y: c1.y };
+      } else {
+        return dy > 0
+          ? { x: c1.x, y: from.y + from.h }
+          : { x: c1.x, y: from.y };
+      }
+    }
+
+    function wrapText(text, maxChars) {
+      const words = text.split(" ");
+      const lines = [];
+      let cur = "";
+      for (const w of words) {
+        if ((cur + " " + w).trim().length <= maxChars) {
+          cur = (cur + " " + w).trim();
+        } else {
+          if (cur) lines.push(cur);
+          cur = w;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function render() {
+      edgesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+
+      EDGES.forEach((e, idx) => {
+        const n1 = nodeMap[e.from], n2 = nodeMap[e.to];
+        const p1 = anchorPoint(n1, n2);
+        const p2 = anchorPoint(n2, n1);
+        const isOpp = e.pred === "framedAsOpportunity";
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", p1.x);
+        line.setAttribute("y1", p1.y);
+        line.setAttribute("x2", p2.x);
+        line.setAttribute("y2", p2.y);
+        line.setAttribute("stroke", isOpp ? "#1e8449" : "#7c8a82");
+        line.setAttribute("stroke-width", "1.7");
+        if (isOpp) line.setAttribute("stroke-dasharray", "5 3");
+        line.setAttribute("marker-end", isOpp ? "url(#arrow-opp)" : "url(#arrow)");
+        line.classList.add("edge");
+        line.dataset.from = e.from;
+        line.dataset.to = e.to;
+        edgesLayer.appendChild(line);
+
+        const mx = (p1.x + p2.x) / 2;
+        const my = (p1.y + p2.y) / 2 - 5;
+        const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        lbl.setAttribute("x", mx);
+        lbl.setAttribute("y", my);
+        lbl.setAttribute("text-anchor", "middle");
+        lbl.textContent = e.pred;
+        lbl.classList.add("edge-label");
+        lbl.dataset.from = e.from;
+        lbl.dataset.to = e.to;
+        edgesLayer.appendChild(lbl);
+      });
+
+      NODES.forEach(n => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.classList.add("node");
+        g.dataset.id = n.id;
+        g.dataset.cat = n.cat;
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", n.x);
+        rect.setAttribute("y", n.y);
+        rect.setAttribute("width", n.w);
+        rect.setAttribute("height", n.h);
+        rect.setAttribute("stroke", CATS[n.cat].color);
+        g.appendChild(rect);
+
+        const strip = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        strip.setAttribute("x", n.x);
+        strip.setAttribute("y", n.y);
+        strip.setAttribute("width", 7);
+        strip.setAttribute("height", n.h);
+        strip.setAttribute("fill", CATS[n.cat].color);
+        strip.setAttribute("stroke", "none");
+        g.appendChild(strip);
+
+        const titleLines = wrapText(n.title, Math.floor((n.w - 24) / 6.8));
+        titleLines.forEach((lineText, i) => {
+          const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          t.setAttribute("x", n.x + 16);
+          t.setAttribute("y", n.y + 21 + i * 15);
+          t.setAttribute("font-size", "12.5");
+          t.setAttribute("font-weight", "700");
+          t.setAttribute("fill", "#1b221e");
+          t.textContent = lineText;
+          g.appendChild(t);
+        });
+
+        const subY = n.y + 21 + titleLines.length * 15 + 2;
+        const subLines = wrapText(n.sub, Math.floor((n.w - 24) / 5.7)).slice(0, 2);
+        subLines.forEach((lineText, i) => {
+          const st = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          st.setAttribute("x", n.x + 16);
+          st.setAttribute("y", subY + i * 13);
+          st.setAttribute("font-size", "10.5");
+          st.setAttribute("fill", "#54615a");
+          st.textContent = lineText;
+          g.appendChild(st);
+        });
+
+        g.addEventListener("click", () => selectNode(n.id));
+        nodesLayer.appendChild(g);
+      });
+
+      applyVisualState();
+    }
+
+    function selectNode(id) {
+      selectedId = selectedId === id ? null : id;
+      applyVisualState();
+      if (!selectedId) return;
+
+      const node = NODES.find(n => n.id === selectedId);
+      const nodeMap = Object.fromEntries(NODES.map(n => [n.id, n]));
+      const connected = EDGES.filter(e => e.from === id || e.to === id);
+
+      const relHtml = connected.map(e => {
+        const isOut = e.from === id;
+        const other = isOut ? nodeMap[e.to].title : nodeMap[e.from].title;
+        return `<li><code>${e.pred}</code> ${isOut ? "→" : "←"} <strong>${other}</strong><br><span style="color:#54615a">${e.note}</span></li>`;
+      }).join("");
+
+      detailPanel.innerHTML = `
+        <span class="badge" style="background:${CATS[node.cat].color}">${CATS[node.cat].label}</span>
+        <h2>${node.title}</h2>
+        <p class="desc">${node.desc}</p>
+        <ul class="rel-list">${relHtml}</ul>
+      `;
+    }
+
+    function applyVisualState() {
+      const neighborIds = new Set();
+      if (selectedId) {
+        neighborIds.add(selectedId);
+        EDGES.forEach(e => {
+          if (e.from === selectedId) neighborIds.add(e.to);
+          if (e.to === selectedId) neighborIds.add(e.from);
+        });
+      }
+
+      document.querySelectorAll(".node").forEach(el => {
+        const id = el.dataset.id;
+        const cat = el.dataset.cat;
+        el.classList.toggle("selected", id === selectedId);
+        const matchCat = activeCat === "all" || cat === activeCat;
+        const matchSel = !selectedId || neighborIds.has(id);
+        el.classList.toggle("dimmed", !(matchCat && matchSel));
+      });
+
+      document.querySelectorAll(".edge, .edge-label").forEach(el => {
+        const f = el.dataset.from, t = el.dataset.to;
+        const isDirect = selectedId && (f === selectedId || t === selectedId);
+        el.classList.toggle("highlighted", Boolean(isDirect));
+        el.classList.toggle("dimmed", Boolean(selectedId && !isDirect));
+      });
+    }
+
+    document.querySelectorAll("#toolbar .filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#toolbar .filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCat = btn.dataset.cat;
+        applyVisualState();
+      });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      selectedId = null;
+      activeCat = "all";
+      document.querySelectorAll("#toolbar .filter-btn").forEach(b => b.classList.toggle("active", b.dataset.cat === "all"));
+      applyVisualState();
+    });
+
+    render();
+  </script>
+</body>
+</html>
